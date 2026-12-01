@@ -68,6 +68,11 @@ describe('DeepSeekHarnessCliService', () => {
 
 		const patch = await readFile(path.join(profilePath, 'cordis.patch.yml'), 'utf8');
 		expect(patch).toContain('documentsDirectory: !!js dshHomePath()');
+		expect(patch).toContain('name: ../../../../register-home-workspaces.mjs');
+		expect(patch.indexOf('id: register-home-workspaces')).toBeLessThan(
+			patch.indexOf('# n8n-managed workspace directory'),
+		);
+		expect(patch.match(/id: register-home-workspaces/g)).toHaveLength(1);
 		expect(patch).not.toContain(JSON.stringify(home));
 		expect(patch).not.toMatch(/(?:^|\n)\[\]\s*(?:\n|$)/);
 
@@ -116,6 +121,8 @@ describe('DeepSeekHarnessCliService', () => {
 		const patch = await readFile(path.join(renamedProfilePath, 'cordis.patch.yml'), 'utf8');
 		const original = await readFile(path.join(profilePath, 'cordis.patch.yml'), 'utf8');
 		expect(patch.match(/id: workspace-controller/g)).toHaveLength(1);
+		expect(patch.match(/id: register-home-workspaces/g)).toHaveLength(1);
+		expect(patch).toContain('name: ../../../../register-home-workspaces.mjs');
 		expect(patch).toContain('documentsDirectory: !!js dshHomePath()');
 		expect(patch).toBe(original);
 		expect(patch).not.toContain('old-home');
@@ -132,6 +139,10 @@ describe('DeepSeekHarnessCliService', () => {
 		const patch = await readFile(path.join(profilePath, 'cordis.patch.yml'), 'utf8');
 		expect(patch).toContain('# header comment');
 		expect(patch).toContain('id: workspace-controller');
+		expect(patch).toContain('name: ../../../../register-home-workspaces.mjs');
+		expect(patch.indexOf('id: register-home-workspaces')).toBeLessThan(
+			patch.indexOf('# n8n-managed workspace directory'),
+		);
 		expect(patch).not.toMatch(/(?:^|\n)\[\]\s*(?:\n|$)/);
 	});
 

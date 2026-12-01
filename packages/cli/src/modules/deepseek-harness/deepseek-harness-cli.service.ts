@@ -65,6 +65,27 @@ export function getInitializeProfileInvocation(
 
 const WORKSPACE_PATCH_MARKER = '# n8n-managed workspace directory';
 
+// Resolved from profiles/<profile>/cordis.patch.yml up to the homes root.
+const HOME_WORKSPACE_REGISTRATION = `# Register the home directories workspace and modes. Keep this ahead of the n8n workspace marker.
+- id: register-home-workspaces
+  name: ../../../../register-home-workspaces.mjs`;
+
+function withHomeWorkspaceRegistration(content: string): string {
+	if (/(?:^|\n)- id:\s*register-home-workspaces\s*(?:\n|$)/.test(content)) return content;
+	const markerAt = content.indexOf(WORKSPACE_PATCH_MARKER);
+	if (markerAt < 0) {
+		const trimmed = content.trimEnd();
+		return trimmed === ''
+			? `${HOME_WORKSPACE_REGISTRATION}\n`
+			: `${trimmed}\n${HOME_WORKSPACE_REGISTRATION}\n`;
+	}
+	const prefix = content.slice(0, markerAt).trimEnd();
+	const suffix = content.slice(markerAt);
+	return prefix === ''
+		? `${HOME_WORKSPACE_REGISTRATION}\n${suffix}`
+		: `${prefix}\n${HOME_WORKSPACE_REGISTRATION}\n${suffix}`;
+}
+
 function workspacePatch(home: string): string {
 	// The spawned process receives this home as DSH_HOME. dshHomePath() resolves
 	// that variable, so the profile file does not store an absolute path.
@@ -137,7 +158,7 @@ export class DeepSeekHarnessCliService {
 	): Promise<void> {
 		const patchPath = path.join(home, 'profiles', profile, 'cordis.patch.yml');
 		const content = await readFile(patchPath, 'utf8');
-		const next = replaceWorkspacePatch(content, home);
+		const next = withHomeWorkspaceRegistration(replaceWorkspacePatch(content, home));
 		if (next !== content) await writeFile(patchPath, next, 'utf8');
 	}
 
