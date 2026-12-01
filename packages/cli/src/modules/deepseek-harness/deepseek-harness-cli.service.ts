@@ -66,11 +66,14 @@ export function getInitializeProfileInvocation(
 const WORKSPACE_PATCH_MARKER = '# n8n-managed workspace directory';
 
 function workspacePatch(home: string): string {
+	// The spawned process receives this home as DSH_HOME. dshHomePath() resolves
+	// that variable, so the profile file does not store an absolute path.
+	if (!home.trim()) throw new Error('DSH home must not be empty');
 	return `${WORKSPACE_PATCH_MARKER}
 - id: workspace-controller
   name: "@deepseek-ai/dsh-api-workspace-controller"
   config:
-    documentsDirectory: ${JSON.stringify(home)}
+    documentsDirectory: !!js dshHomePath()
 `;
 }
 
